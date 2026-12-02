@@ -1,0 +1,3 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NetPulse Django</title><link rel="stylesheet" href="{% static 'devices/style.css' %}"></head>
+<body><header><nav><a class="brand" href="{% url 'dashboard' %}">NetPulse</a><a href="{% url 'dashboard' %}">Overview</a><a href="{% url 'device_list' %}">Devices</a><a href="{% url 'admin:index' %}">Admin</a></nav></header><main>{% block content %}{% endblock %}</main></body></html>
