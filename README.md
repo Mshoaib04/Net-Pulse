@@ -1,12 +1,5 @@
-# NetPulse Capstone: Hands-on 1–8
+# NetPulse Capstone: 
 
-This local workspace contains two independent applications, as required by the
-labs. `fastapi-react/` builds on Hands-on 1–7; `django/` is the separate
-Hands-on 8 implementation. They do not share databases.
-
-All eight numbered NetPulse PDFs were available in the source repository.
-Hands-on 7 mentions separate supporting prompt text files; those files were not
-found in the repository tree. The full three prompts are included in the PDF.
 
 ## Setup on macOS
 
@@ -21,7 +14,7 @@ npm install
 cd ../..
 ```
 
-## FastAPI and React (Hands-on 1–7)
+## FastAPI and React 
 
 In the first terminal:
 
