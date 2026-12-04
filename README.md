@@ -1,5 +1,29 @@
 # NetPulse Capstone: 
 
+## Hands-on folders
+
+The numbered folders organize the work by lab, alongside the original
+`fastapi-react/` and `django/` applications:
+
+| Folder | Lab |
+| --- | --- |
+| [Handson_1](Handson_1/) | Network monitoring architecture |
+| [Handson_2](Handson_2/) | Python backend fundamentals |
+| [Handson_3](Handson_3/) | Database integration and Python runtime |
+| [Handson_4](Handson_4/) | Structured logging and request tracing |
+| [Handson_5](Handson_5/) | Backend and frontend |
+| [Handson_6](Handson_6/) | Backend and frontend |
+| [Handson_7](Handson_7/) | Advanced SQLite |
+| [Handson_8](Handson_8/) | Django |
+| [Handson_9](Handson_9/) | Authentication and secure coding (**not implemented**) |
+
+Hands-on 1–7 contain separate copies of the **current cumulative**
+FastAPI/React application, not historical snapshots from the end of each lab.
+Hands-on 8 contains a copy of the Django application. Changes to a copy do not
+automatically update the originals or other folders. Hands-on 9 is not complete
+and its folder documents the missing work. The [screenshots](screenshots/)
+show the existing API only and are not evidence of Hands-on 9 completion.
+
 
 ## Setup on macOS
 
