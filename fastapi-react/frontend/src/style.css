@@ -21,6 +21,10 @@ input, select { width: 100%; border: 1px solid #aebdd0; background: white; color
 button { cursor: pointer; border: 1px solid #225cb0; background: #225cb0; color: white; font-weight: 600; }
 button:disabled { opacity: .6; }
 .secondary { background: white; color: #225cb0; }
+.header-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+.login-page { min-height: 100vh; display: grid; place-items: center; }
+.login-card { width: min(100%, 28rem); padding: 2rem; }
+.login-form { display: grid; gap: 1rem; margin-top: 1.5rem; }
 :focus-visible { outline: 3px solid #e8a22a; outline-offset: 2px; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; text-align: left; }

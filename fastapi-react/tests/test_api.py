@@ -9,7 +9,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.db import database
 from app.db.database import Base, get_session
-from app.db.models import AlertRow, DeviceRow
+from app.db.models import AlertRow, DeviceRow, UserRow
 from app.main import app
 from app.services.device_service import DeviceService
 from app.repositories.sqlalchemy_device_repository import SQLAlchemyDeviceRepository
@@ -29,12 +29,17 @@ def store(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client(store):
+    from app.security import create_access_token, hash_password
+
+    with store.begin() as session:
+        session.add(UserRow(username="test-admin", hashed_password=hash_password("test-only-password"), role="admin"))
     # Override the same dependency used by the app while preserving its lifecycle.
     def override_session():
         yield from get_session()
 
     app.dependency_overrides[get_session] = override_session
     with TestClient(app) as test_client:
+        test_client.headers["Authorization"] = f"Bearer {create_access_token('test-admin')}"
         yield test_client
 
 
@@ -161,7 +166,7 @@ def test_unexpected_error_is_safe_and_returns_request_id(client, application_log
             raise RuntimeError("sensitive exception text")
 
     app.dependency_overrides[get_service] = lambda: BrokenService()
-    with TestClient(app, raise_server_exceptions=False) as failing_client:
+    with TestClient(app, raise_server_exceptions=False, headers={"Authorization": client.headers["Authorization"]}) as failing_client:
         response = failing_client.get("/devices/RTR-101", headers={"X-Request-ID": "failure-123"})
     assert response.status_code == 500
     assert response.headers["X-Request-ID"] == "failure-123"

@@ -1,4 +1,4 @@
-# NetPulse Capstone: 
+# NetPulse Capstone
 
 ## Hands-on folders
 
@@ -15,14 +15,14 @@ The numbered folders organize the work by lab, alongside the original
 | [Handson_6](Handson_6/) | Backend and frontend |
 | [Handson_7](Handson_7/) | Advanced SQLite |
 | [Handson_8](Handson_8/) | Django |
-| [Handson_9](Handson_9/) | Authentication and secure coding (**not implemented**) |
+| [Handson_9](Handson_9/) | Authentication and secure coding |
 
-Hands-on 1–7 contain separate copies of the **current cumulative**
-FastAPI/React application, not historical snapshots from the end of each lab.
-Hands-on 8 contains a copy of the Django application. Changes to a copy do not
-automatically update the originals or other folders. Hands-on 9 is not complete
-and its folder documents the missing work. The [screenshots](screenshots/)
-show the existing API only and are not evidence of Hands-on 9 completion.
+Hands-on 1–7 contain copies of the cumulative **pre-security** FastAPI/React
+application, not historical snapshots from the end of each lab. Hands-on 8 is
+the separate Django application. Hands-on 9 contains a copy of the secured
+`fastapi-react/` application. Copies do not update each other automatically.
+See [Hands-on 9 evidence](Handson_9/screenshots/) and the earlier
+[screenshots](screenshots/).
 
 
 ## Setup on macOS
@@ -38,7 +38,36 @@ npm install
 cd ../..
 ```
 
-## FastAPI and React 
+## Hands-on 1–7 pre-security copies
+
+The numbered copies are unauthenticated learning snapshots. To run one,
+substitute its folder for `Handson_7` below:
+
+```bash
+cd Handson_7
+../.venv/bin/python scripts/seed_devices.py
+../.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8010
+```
+
+In another terminal, run `cd Handson_7/frontend && npm install && npm run dev -- --port 5174 --strictPort`.
+These commands use that copy's own database. Do not expose the API publicly.
+
+## FastAPI and React (Hands-on 9)
+
+Before the first run, back up an existing `fastapi-react/netpulse.db` using
+SQLite's backup command, for example from `fastapi-react/`:
+
+```bash
+test ! -e netpulse-pre-handson9.db && sqlite3 netpulse.db ".backup netpulse-pre-handson9.db"
+```
+
+Only run the backup when `netpulse.db` already exists. Then copy
+`fastapi-react/.env.example` to
+`fastapi-react/.env` and set your own random `JWT_SECRET_KEY` (at least 32
+bytes) and two different `DEMO_ADMIN_PASSWORD` and `DEMO_VIEWER_PASSWORD`
+values (at least 12 characters each). Keep `.env` private and never commit it.
+If the signing key is omitted, a random process-local key is generated and
+tokens stop working after restart.
 
 In the first terminal:
 
@@ -46,6 +75,7 @@ In the first terminal:
 cd ~/Desktop/NetPulse-Capstone
 source .venv/bin/activate
 cd fastapi-react
+python -m scripts.seed_users
 python scripts/seed_devices.py
 python scripts/demo_alerts.py
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8010
@@ -62,6 +92,12 @@ Dashboard: http://127.0.0.1:5174/; API documentation:
 http://127.0.0.1:8010/docs. These ports avoid the existing Product API and
 employee UI on ports 8000 and 5173. The Vite proxy is for development; a
 production host would need its own same-origin reverse proxy.
+Sign in as `admin` or `viewer` with the password configured locally. The
+user seed is idempotent and does not change existing accounts or passwords.
+Both roles can read devices and alerts; only admin can create devices or
+change status. Refreshing or logging out clears the in-memory session.
+The [security assessment](fastapi-react/SECURITY_ASSESSMENT.md) explains the
+controls and remaining production limitations.
 
 The device seed is repeatable and never overwrites existing records. The alert
 seed creates four clearly marked records, including two on one device. Each
@@ -117,6 +153,6 @@ python manage.py test
 ```
 
 Django follows browser → URL → view → ORM/model → SQLite → template → browser.
-This workspace is for local learning, not production deployment: the
-FastAPI service has no authentication and Django uses development settings.
-Bind both only to localhost.
+This workspace is for local learning, not production deployment. Local HTTP
+does not protect passwords or tokens in transit, and Django uses development
+settings. Bind both only to localhost.

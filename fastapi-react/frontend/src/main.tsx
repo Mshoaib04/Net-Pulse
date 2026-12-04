@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { AuthProvider, useAuth } from './auth'
+import { LoginPage } from './LoginPage'
 import './style.css'
 
 type Device = { device_id: string; name: string; device_type: string; ip_address: string; status: string }
@@ -10,23 +12,10 @@ type Analytics = {
   latest_alerts: { device_id: string; name: string; message: string; timestamp: string }[]
 }
 
-async function api<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch('/api' + path, options)
-  if (!response.ok) {
-    let detail = `Request failed (HTTP ${response.status})`
-    try {
-      const body = await response.json()
-      if (typeof body.detail === 'string') detail = body.detail
-      else if (response.status === 422) detail = 'Please check the device fields and IPv4 address.'
-    } catch { /* The server may return a non-JSON error. */ }
-    throw new Error(detail)
-  }
-  return response.json()
-}
-
 const emptyForm = { device_id: '', name: '', device_type: 'router', ip_address: '', status: 'online' }
 
-function App() {
+function Dashboard() {
+  const { session, logout, request: api } = useAuth()
   const [devices, setDevices] = useState<Device[]>([])
   const [analytics, setAnalytics] = useState<Analytics | null>(null)
   const [filters, setFilters] = useState({ search: '', status: '', device_type: '' })
@@ -52,7 +41,7 @@ function App() {
     } catch (failure) {
       if (!signal.aborted) setError(failure instanceof Error ? failure.message : 'Unable to reach the API.')
     } finally { if (!signal.aborted) setLoading(false) }
-  }, [filters])
+  }, [filters, api])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -70,8 +59,19 @@ function App() {
     finally { setSaving(false) }
   }
 
+  async function changeStatus(device: Device) {
+    setError(''); setNotice('')
+    try {
+      await api<Device>(`/devices/${encodeURIComponent(device.device_id)}/status`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: device.status === 'online' ? 'offline' : 'online' }),
+      })
+      setNotice('Device status updated.'); setRefresh(value => value + 1)
+    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Unable to update device.') }
+  }
+
   return <main>
-    <header><div><span className="eyebrow">NETWORK OPERATIONS</span><h1>NetPulse</h1><p>Device inventory and health insights</p></div><button onClick={() => setShowForm(value => !value)}>{showForm ? 'Close form' : '+ Add Device'}</button></header>
+    <header><div><span className="eyebrow">NETWORK OPERATIONS</span><h1>NetPulse</h1><p>Device inventory and health insights</p><p>Signed in as {session?.user.username} ({session?.user.role})</p></div><div className="header-actions">{session?.user.role === 'admin' && <button onClick={() => setShowForm(value => !value)}>{showForm ? 'Close form' : '+ Add Device'}</button>}<button className="secondary" onClick={logout}>Logout</button></div></header>
     {notice && <p className="notice" role="status">{notice}</p>}
     {error && <p className="error" role="alert">{error}</p>}
     {showForm && <section className="card"><h2>Add Device</h2><form className="form-grid" onSubmit={addDevice}>
@@ -89,7 +89,7 @@ function App() {
         <label>Device type<select value={filters.device_type} onChange={e => setFilters({ ...filters, device_type: e.target.value })}><option value="">All types</option><option value="router">Router</option><option value="switch">Switch</option><option value="server">Server</option></select></label>
         <button className="secondary" onClick={() => setFilters({ search: '', status: '', device_type: '' })}>Clear Filters</button>
       </div>
-      {loading ? <p>Loading inventory…</p> : devices.length === 0 ? <p>No devices match your filters.</p> : <div className="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Type</th><th>IP address</th><th>Status</th></tr></thead><tbody>{devices.map(device => <tr key={device.device_id}><td>{device.device_id}</td><td>{device.name}</td><td className="capitalize">{device.device_type}</td><td>{device.ip_address}</td><td><span className={'status ' + device.status}>{device.status}</span></td></tr>)}</tbody></table></div>}
+      {loading ? <p>Loading inventory…</p> : devices.length === 0 ? <p>No devices match your filters.</p> : <div className="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Type</th><th>IP address</th><th>Status</th>{session?.user.role === 'admin' && <th>Action</th>}</tr></thead><tbody>{devices.map(device => <tr key={device.device_id}><td>{device.device_id}</td><td>{device.name}</td><td className="capitalize">{device.device_type}</td><td>{device.ip_address}</td><td><span className={'status ' + device.status}>{device.status}</span></td>{session?.user.role === 'admin' && <td><button className="secondary" onClick={() => changeStatus(device)}>Mark {device.status === 'online' ? 'offline' : 'online'}</button></td>}</tr>)}</tbody></table></div>}
     </section>
     <div className="analytics-grid">
       <section className="card"><h2>Device Analytics</h2><p>Online and offline devices by type.</p>{analytics?.by_type.map(group => { const total = group.online + group.offline; return <div key={group.device_type} className="bar-row"><div><strong className="capitalize">{group.device_type}</strong><span>{group.online} online · {group.offline} offline</span></div><div className="bar" aria-label={`${group.device_type}: ${group.online} online, ${group.offline} offline`}><span style={{ width: total ? `${group.online / total * 100}%` : '0%' }} /><i style={{ width: total ? `${group.offline / total * 100}%` : '0%' }} /></div></div> })}{!analytics && <p>{loading ? 'Loading analytics…' : 'Analytics unavailable.'}</p>}</section>
@@ -101,4 +101,9 @@ function App() {
   </main>
 }
 
-createRoot(document.getElementById('root')!).render(<App />)
+function App() {
+  const { session } = useAuth()
+  return session ? <Dashboard /> : <LoginPage />
+}
+
+createRoot(document.getElementById('root')!).render(<AuthProvider><App /></AuthProvider>)
